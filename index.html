@@ -5,188 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Carrom Board</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: #1e1e2e;
-            color: #cdd6f4;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            min-height: 100dvh;
-            overflow-x: hidden;
-        }
-
-        .game-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 12px;
-            width: 100%;
-            gap: 10px;
-        }
-
-        h1 {
-            font-size: clamp(1.5rem, 5vw, 2.1rem);
-            letter-spacing: 1.5px;
-            color: #f9e2af;
-            text-align: center;
-        }
-
-        .scoreboard {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            max-width: 420px;
-            background: #313244;
-            padding: 8px 16px;
-            border-radius: 10px;
-            font-size: clamp(0.85rem, 3.2vw, 1rem);
-            font-weight: 600;
-        }
-
-        .score-box {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .dot {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { background: #1e1e2e; color: #cdd6f4; display: flex; flex-direction: column; min-height: 100dvh; overflow-x: hidden; }
+        .game-container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 10px; }
+        h1 { font-size: clamp(1.5rem, 5vw, 2.1rem); color: #f9e2af; }
+        .scoreboard { display: flex; justify-content: space-between; width: 100%; max-width: 420px; background: #313244; padding: 8px 16px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; }
+        .score-box { display: flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
         .dot.white { background: #f5f0dc; border: 1px solid #8c7a5b; }
         .dot.black { background: #262626; border: 1px solid #888; }
         .dot.queen { background: #e63946; }
-
-        #status {
-            font-size: clamp(0.9rem, 3.5vw, 1.05rem);
-            color: #a6e3a1;
-            font-weight: bold;
-            min-height: 22px;
-            text-align: center;
-        }
-
-        .board-wrapper {
-            width: 100%;
-            max-width: 420px;
-            aspect-ratio: 1 / 1;
-            border-radius: 14px;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-            overflow: hidden;
-            touch-action: none;
-            background: #4a2c18;
-            position: relative;
-        }
-
-        canvas {
-            width: 100%;
-            height: 100%;
-            display: block;
-            touch-action: none;
-            cursor: crosshair;
-        }
-
-        .controls {
-            width: 100%;
-            max-width: 420px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .slider-wrap {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: #313244;
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            color: #bac2de;
-        }
-
-        input[type="range"] {
-            flex: 1;
-            accent-color: #cba6f7;
-            cursor: pointer;
-            height: 8px;
-        }
-
-        #restartBtn {
-            padding: 10px 24px;
-            font-size: 0.95rem;
-            font-weight: bold;
-            color: #1e1e2e;
-            background-color: #cba6f7;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background-color 0.2s, transform 0.1s;
-        }
-
-        #restartBtn:hover { background-color: #b4befe; }
-        #restartBtn:active { transform: scale(0.95); }
-
-        footer {
-            width: 100%;
-            text-align: center;
-            padding: 14px 12px;
-            background-color: #181825;
-            color: #a6adc8;
-            font-size: clamp(0.85rem, 3.5vw, 0.95rem);
-            border-top: 1px solid #313244;
-        }
-
-        footer .heart {
-            color: #f38ba8;
-            display: inline-block;
-            animation: heartbeat 1.5s infinite;
-        }
-
-        footer .author {
-            color: #cba6f7;
-            font-weight: 600;
-        }
-
-        @keyframes heartbeat {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.2); }
-        }
+        #status { font-size: 0.95rem; color: #a6e3a1; font-weight: bold; text-align: center; min-height: 22px; }
+        .board-wrapper { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background: #4a2c18; box-shadow: 0 10px 28px rgba(0,0,0,0.55); touch-action: none; }
+        canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+        .controls { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .slider-wrap { width: 100%; display: flex; align-items: center; gap: 10px; background: #313244; padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; }
+        input[type="range"] { flex: 1; accent-color: #cba6f7; }
+        #restartBtn { padding: 10px 24px; font-size: 0.95rem; font-weight: bold; color: #1e1e2e; background: #cba6f7; border: none; border-radius: 8px; }
+        footer { width: 100%; text-align: center; padding: 14px 12px; background: #181825; color: #a6adc8; font-size: 0.9rem; border-top: 1px solid #313244; }
+        footer .heart { color: #f38ba8; }
+        footer .author { color: #cba6f7; font-weight: 600; }
     </style>
 </head>
 <body>
-
     <main class="game-container">
         <h1>Carrom Board</h1>
-
         <div class="scoreboard">
             <div class="score-box"><span class="dot white"></span> W: <span id="whiteScore">0</span></div>
             <div class="score-box"><span class="dot black"></span> B: <span id="blackScore">0</span></div>
             <div class="score-box"><span class="dot queen"></span> Q: <span id="queenStatus">On Board</span></div>
         </div>
-
         <div id="status">Slide to position striker, drag back to shoot!</div>
-
         <div class="board-wrapper">
             <canvas id="carromCanvas" width="500" height="500"></canvas>
         </div>
-
         <div class="controls">
             <div class="slider-wrap">
                 <label for="strikerSlider">Striker</label>
@@ -195,119 +47,72 @@
             <button id="restartBtn">Restart Game</button>
         </div>
     </main>
-
-    <footer>
-        Made with <span class="heart">❤️</span> by <span class="author">Sayan Halder</span>
-    </footer>
+    <footer>Made with <span class="heart">&#10084;&#65039;</span> by <span class="author">Sayan Halder</span></footer>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const canvas = document.getElementById('carromCanvas');
-            const ctx = canvas.getContext('2d');
-            const strikerSlider = document.getElementById('strikerSlider');
-            const whiteScoreEl = document.getElementById('whiteScore');
-            const blackScoreEl = document.getElementById('blackScore');
-            const queenStatusEl = document.getElementById('queenStatus');
-            const statusEl = document.getElementById('status');
-            const restartBtn = document.getElementById('restartBtn');
+        window.onerror = function(msg, url, line) {
+            document.getElementById('status').textContent = 'Error: ' + msg + ' (line ' + line + ')';
+            document.getElementById('status').style.color = '#f38ba8';
+        };
 
-            const SIZE = 500;
-            const BORDER = 36;
-            const POCKET_RADIUS = 22;
-            const COIN_RADIUS = 12;
-            const STRIKER_RADIUS = 16;
-            const BASELINE_Y = SIZE - BORDER - 68;
-            const FRICTION = 0.985;
-            const WALL_BOUNCE = 0.78;
-            const MAX_POWER = 20;
+        (function() {
+            var canvas = document.getElementById('carromCanvas');
+            var ctx = canvas.getContext('2d');
+            var strikerSlider = document.getElementById('strikerSlider');
+            var whiteScoreEl = document.getElementById('whiteScore');
+            var blackScoreEl = document.getElementById('blackScore');
+            var queenStatusEl = document.getElementById('queenStatus');
+            var statusEl = document.getElementById('status');
+            var restartBtn = document.getElementById('restartBtn');
 
-            const pockets = [
+            var SIZE = 500, BORDER = 36, POCKET_R = 22, COIN_R = 12, STRIKER_R = 16;
+            var BASELINE_Y = SIZE - BORDER - 68, FRICTION = 0.985, BOUNCE = 0.78, MAX_POWER = 20;
+
+            var pockets = [
                 { x: BORDER + 4, y: BORDER + 4 },
                 { x: SIZE - BORDER - 4, y: BORDER + 4 },
                 { x: BORDER + 4, y: SIZE - BORDER - 4 },
                 { x: SIZE - BORDER - 4, y: SIZE - BORDER - 4 }
             ];
 
-            let coins = [];
-            let striker = {};
-            let whiteScore = 0;
-            let blackScore = 0;
-            let isAiming = false;
-            let isMoving = false;
-            let aimEnd = { x: 0, y: 0 };
-
-            function initGame() {
-                coins = [];
-                whiteScore = 0;
-                blackScore = 0;
-                isAiming = false;
-                isMoving = false;
-
-                whiteScoreEl.textContent = '0';
-                blackScoreEl.textContent = '0';
-                queenStatusEl.textContent = 'On Board';
-                statusEl.textContent = 'Slide to position striker, drag back to shoot!';
-
-                const cx = SIZE / 2;
-                const cy = SIZE / 2;
-
-                // Red Queen at center
-                coins.push({ x: cx, y: cy, vx: 0, vy: 0, r: COIN_RADIUS, type: 'queen' });
-
-                // Inner ring (6 coins)
-                const innerR = COIN_RADIUS * 2.15;
-                for (let i = 0; i < 6; i++) {
-                    const angle = (i * Math.PI) / 3;
-                    coins.push({
-                        x: cx + Math.cos(angle) * innerR,
-                        y: cy + Math.sin(angle) * innerR,
-                        vx: 0, vy: 0, r: COIN_RADIUS,
-                        type: i % 2 === 0 ? 'white' : 'black'
-                    });
-                }
-
-                // Outer ring (12 coins)
-                const outerR = COIN_RADIUS * 4.15;
-                for (let i = 0; i < 12; i++) {
-                    const angle = (i * Math.PI) / 6;
-                    coins.push({
-                        x: cx + Math.cos(angle) * outerR,
-                        y: cy + Math.sin(angle) * outerR,
-                        vx: 0, vy: 0, r: COIN_RADIUS,
-                        type: i % 2 === 0 ? 'black' : 'white'
-                    });
-                }
-
-                resetStriker();
-            }
+            var coins = [], striker = {}, whiteScore = 0, blackScore = 0;
+            var isAiming = false, isMoving = false, aimEnd = { x: 0, y: 0 };
 
             function resetStriker() {
-                striker = {
-                    x: Number(strikerSlider.value),
-                    y: BASELINE_Y,
-                    vx: 0,
-                    vy: 0,
-                    r: STRIKER_RADIUS,
-                    type: 'striker'
-                };
+                striker = { x: Number(strikerSlider.value), y: BASELINE_Y, vx: 0, vy: 0, r: STRIKER_R, type: 'striker' };
                 isMoving = false;
                 isAiming = false;
                 strikerSlider.disabled = false;
             }
 
+            function initGame() {
+                coins = []; whiteScore = 0; blackScore = 0;
+                whiteScoreEl.textContent = '0';
+                blackScoreEl.textContent = '0';
+                queenStatusEl.textContent = 'On Board';
+                statusEl.textContent = 'Slide to position striker, drag back to shoot!';
+                var cx = SIZE / 2, cy = SIZE / 2;
+                coins.push({ x: cx, y: cy, vx: 0, vy: 0, r: COIN_R, type: 'queen' });
+                for (var i = 0; i < 6; i++) {
+                    var a = (i * Math.PI) / 3;
+                    coins.push({ x: cx + Math.cos(a) * 26, y: cy + Math.sin(a) * 26, vx: 0, vy: 0, r: COIN_R, type: i % 2 === 0 ? 'white' : 'black' });
+                }
+                for (var j = 0; j < 12; j++) {
+                    var b = (j * Math.PI) / 6;
+                    coins.push({ x: cx + Math.cos(b) * 50, y: cy + Math.sin(b) * 50, vx: 0, vy: 0, r: COIN_R, type: j % 2 === 0 ? 'black' : 'white' });
+                }
+                resetStriker();
+            }
+
             function getPoint(clientX, clientY) {
-                const rect = canvas.getBoundingClientRect();
-                return {
-                    x: (clientX - rect.left) * (canvas.width / rect.width),
-                    y: (clientY - rect.top) * (canvas.height / rect.height)
-                };
+                var rect = canvas.getBoundingClientRect();
+                return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
             }
 
             function startAim(x, y) {
                 if (isMoving) return;
-                const pt = getPoint(x, y);
-                const dist = Math.hypot(pt.x - striker.x, pt.y - striker.y);
-                if (dist <= striker.r + 36) {
+                var pt = getPoint(x, y);
+                if (Math.hypot(pt.x - striker.x, pt.y - striker.y) <= striker.r + 36) {
                     isAiming = true;
                     aimEnd = pt;
                 }
@@ -321,13 +126,10 @@
             function endAim() {
                 if (!isAiming) return;
                 isAiming = false;
-
-                const dx = striker.x - aimEnd.x;
-                const dy = striker.y - aimEnd.y;
-                const dist = Math.hypot(dx, dy);
-
+                var dx = striker.x - aimEnd.x, dy = striker.y - aimEnd.y;
+                var dist = Math.hypot(dx, dy);
                 if (dist > 12) {
-                    const power = Math.min(dist * 0.14, MAX_POWER);
+                    var power = Math.min(dist * 0.14, MAX_POWER);
                     striker.vx = (dx / dist) * power;
                     striker.vy = (dy / dist) * power;
                     isMoving = true;
@@ -336,240 +138,111 @@
                 }
             }
 
-            // Mouse Events
-            canvas.addEventListener('mousedown', (e) => startAim(e.clientX, e.clientY));
-            window.addEventListener('mousemove', (e) => moveAim(e.clientX, e.clientY));
+            canvas.addEventListener('mousedown', function(e) { startAim(e.clientX, e.clientY); });
+            window.addEventListener('mousemove', function(e) { moveAim(e.clientX, e.clientY); });
             window.addEventListener('mouseup', endAim);
-
-            // Touch Events (Mobile)
-            canvas.addEventListener('touchstart', (e) => {
-                if (e.touches.length > 0) {
-                    e.preventDefault();
-                    startAim(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: false });
-
-            canvas.addEventListener('touchmove', (e) => {
-                if (e.touches.length > 0 && isAiming) {
-                    e.preventDefault();
-                    moveAim(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: false });
-
-            canvas.addEventListener('touchend', (e) => {
-                if (isAiming) {
-                    e.preventDefault();
-                    endAim();
-                }
-            }, { passive: false });
-
-            strikerSlider.addEventListener('input', () => {
-                if (!isMoving) {
-                    striker.x = Number(strikerSlider.value);
-                }
-            });
-
+            canvas.addEventListener('touchstart', function(e) { if (e.touches.length) { e.preventDefault(); startAim(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+            canvas.addEventListener('touchmove', function(e) { if (e.touches.length && isAiming) { e.preventDefault(); moveAim(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+            canvas.addEventListener('touchend', function(e) { if (isAiming) { e.preventDefault(); endAim(); } }, { passive: false });
+            strikerSlider.addEventListener('input', function() { if (!isMoving) striker.x = Number(strikerSlider.value); });
             restartBtn.addEventListener('click', initGame);
 
             function resolveCollision(a, b) {
-                const dx = b.x - a.x;
-                const dy = b.y - a.y;
-                const dist = Math.hypot(dx, dy);
-                const minDist = a.r + b.r;
-
+                var dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy), minDist = a.r + b.r;
                 if (dist < minDist && dist > 0) {
-                    const nx = dx / dist;
-                    const ny = dy / dist;
-
-                    const overlap = minDist - dist;
-                    const mA = a.type === 'striker' ? 1.6 : 1;
-                    const mB = b.type === 'striker' ? 1.6 : 1;
-                    const totalMass = mA + mB;
-
-                    a.x -= nx * overlap * (mB / totalMass);
-                    a.y -= ny * overlap * (mB / totalMass);
-                    b.x += nx * overlap * (mA / totalMass);
-                    b.y += ny * overlap * (mA / totalMass);
-
-                    const rvx = b.vx - a.vx;
-                    const rvy = b.vy - a.vy;
-                    const velAlongNormal = rvx * nx + rvy * ny;
-                    if (velAlongNormal > 0) return;
-
-                    const restitution = 0.88;
-                    const j = -(1 + restitution) * velAlongNormal / (1 / mA + 1 / mB);
-
-                    a.vx -= (j * nx) / mA;
-                    a.vy -= (j * ny) / mA;
-                    b.vx += (j * nx) / mB;
-                    b.vy += (j * ny) / mB;
+                    var nx = dx / dist, ny = dy / dist, overlap = minDist - dist;
+                    var mA = a.type === 'striker' ? 1.6 : 1, mB = b.type === 'striker' ? 1.6 : 1, total = mA + mB;
+                    a.x -= nx * overlap * (mB / total); a.y -= ny * overlap * (mB / total);
+                    b.x += nx * overlap * (mA / total); b.y += ny * overlap * (mA / total);
+                    var rvx = b.vx - a.vx, rvy = b.vy - a.vy, vel = rvx * nx + rvy * ny;
+                    if (vel > 0) return;
+                    var j = -1.88 * vel / (1 / mA + 1 / mB);
+                    a.vx -= (j * nx) / mA; a.vy -= (j * ny) / mA;
+                    b.vx += (j * nx) / mB; b.vy += (j * ny) / mB;
                 }
             }
 
-            function updatePhysics() {
-                const pieces = [...coins, striker];
-                let movingCount = 0;
-
-                for (const p of pieces) {
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.vx *= FRICTION;
-                    p.vy *= FRICTION;
-
-                    if (Math.hypot(p.vx, p.vy) < 0.08) {
-                        p.vx = 0;
-                        p.vy = 0;
-                    } else {
-                        movingCount++;
-                    }
-
-                    const minB = BORDER + p.r;
-                    const maxB = SIZE - BORDER - p.r;
-                    if (p.x < minB) { p.x = minB; p.vx = -p.vx * WALL_BOUNCE; }
-                    if (p.x > maxB) { p.x = maxB; p.vx = -p.vx * WALL_BOUNCE; }
-                    if (p.y < minB) { p.y = minB; p.vy = -p.vy * WALL_BOUNCE; }
-                    if (p.y > maxB) { p.y = maxB; p.vy = -p.vy * WALL_BOUNCE; }
+            function update() {
+                var pieces = coins.concat([striker]), moving = 0;
+                for (var i = 0; i < pieces.length; i++) {
+                    var p = pieces[i];
+                    p.x += p.vx; p.y += p.vy; p.vx *= FRICTION; p.vy *= FRICTION;
+                    if (Math.hypot(p.vx, p.vy) < 0.08) { p.vx = 0; p.vy = 0; } else { moving++; }
+                    var minB = BORDER + p.r, maxB = SIZE - BORDER - p.r;
+                    if (p.x < minB) { p.x = minB; p.vx = -p.vx * BOUNCE; }
+                    if (p.x > maxB) { p.x = maxB; p.vx = -p.vx * BOUNCE; }
+                    if (p.y < minB) { p.y = minB; p.vy = -p.vy * BOUNCE; }
+                    if (p.y > maxB) { p.y = maxB; p.vy = -p.vy * BOUNCE; }
                 }
-
-                for (let i = 0; i < pieces.length; i++) {
-                    for (let j = i + 1; j < pieces.length; j++) {
-                        resolveCollision(pieces[i], pieces[j]);
-                    }
+                for (var a = 0; a < pieces.length; a++) {
+                    for (var b = a + 1; b < pieces.length; b++) resolveCollision(pieces[a], pieces[b]);
                 }
-
-                for (let i = coins.length - 1; i >= 0; i--) {
-                    const c = coins[i];
-                    for (const pk of pockets) {
-                        if (Math.hypot(c.x - pk.x, c.y - pk.y) < POCKET_RADIUS) {
-                            if (c.type === 'white') {
-                                whiteScore += 20;
-                                whiteScoreEl.textContent = whiteScore;
-                                statusEl.textContent = 'White coin pocketed! (+20)';
-                            } else if (c.type === 'black') {
-                                blackScore += 10;
-                                blackScoreEl.textContent = blackScore;
-                                statusEl.textContent = 'Black coin pocketed! (+10)';
-                            } else if (c.type === 'queen') {
-                                queenStatusEl.textContent = 'Pocketed!';
-                                statusEl.textContent = 'Red Queen pocketed!';
-                            }
-                            coins.splice(i, 1);
+                for (var c = coins.length - 1; c >= 0; c--) {
+                    for (var k = 0; k < pockets.length; k++) {
+                        if (Math.hypot(coins[c].x - pockets[k].x, coins[c].y - pockets[k].y) < POCKET_R) {
+                            if (coins[c].type === 'white') { whiteScore += 20; whiteScoreEl.textContent = whiteScore; statusEl.textContent = 'White pocketed! (+20)'; }
+                            else if (coins[c].type === 'black') { blackScore += 10; blackScoreEl.textContent = blackScore; statusEl.textContent = 'Black pocketed! (+10)'; }
+                            else { queenStatusEl.textContent = 'Pocketed!'; statusEl.textContent = 'Queen pocketed!'; }
+                            coins.splice(c, 1);
                             break;
                         }
                     }
                 }
-
-                for (const pk of pockets) {
-                    if (Math.hypot(striker.x - pk.x, striker.y - pk.y) < POCKET_RADIUS) {
+                for (var s = 0; s < pockets.length; s++) {
+                    if (Math.hypot(striker.x - pockets[s].x, striker.y - pockets[s].y) < POCKET_R) {
                         statusEl.textContent = 'Foul! Striker pocketed.';
-                        striker.vx = 0;
-                        striker.vy = 0;
                         resetStriker();
                         return;
                     }
                 }
-
-                if (isMoving && movingCount === 0) {
-                    if (coins.length === 0) {
-                        statusEl.textContent = 'Board cleared! Final W:' + whiteScore + ' B:' + blackScore;
-                    } else {
-                        statusEl.textContent = 'Your turn! Drag back striker to shoot.';
-                    }
+                if (isMoving && moving === 0) {
+                    statusEl.textContent = coins.length === 0 ? 'Board cleared! W:' + whiteScore + ' B:' + blackScore : 'Your turn! Drag back striker.';
                     resetStriker();
                 }
             }
 
-            function drawBoard() {
-                ctx.fillStyle = '#4a2c18';
-                ctx.fillRect(0, 0, SIZE, SIZE);
+            function draw() {
+                ctx.fillStyle = '#4a2c18'; ctx.fillRect(0, 0, SIZE, SIZE);
+                ctx.fillStyle = '#f2deb8'; ctx.fillRect(BORDER, BORDER, SIZE - BORDER * 2, SIZE - BORDER * 2);
+                ctx.strokeStyle = '#2d1a0d'; ctx.lineWidth = 3; ctx.strokeRect(BORDER, BORDER, SIZE - BORDER * 2, SIZE - BORDER * 2);
+                ctx.strokeStyle = '#a03b32'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(SIZE / 2, SIZE / 2, 58, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = '#2d1a0d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(SIZE / 2, SIZE / 2, 16, 0, Math.PI * 2); ctx.stroke();
 
-                ctx.fillStyle = '#f2deb8';
-                ctx.fillRect(BORDER, BORDER, SIZE - BORDER * 2, SIZE - BORDER * 2);
+                [BASELINE_Y, BORDER + 68].forEach(function(y) {
+                    ctx.strokeStyle = '#2d1a0d'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(110, y - 10); ctx.lineTo(390, y - 10); ctx.moveTo(110, y + 10); ctx.lineTo(390, y + 10); ctx.stroke();
+                    [110, 390].forEach(function(x) { ctx.fillStyle = '#c93c34'; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+                });
 
-                ctx.strokeStyle = '#2d1a0d';
-                ctx.lineWidth = 3;
-                ctx.strokeRect(BORDER, BORDER, SIZE - BORDER * 2, SIZE - BORDER * 2);
+                pockets.forEach(function(pk) { ctx.fillStyle = '#111116'; ctx.beginPath(); ctx.arc(pk.x, pk.y, POCKET_R, 0, Math.PI * 2); ctx.fill(); });
 
-                ctx.strokeStyle = '#a03b32';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.arc(SIZE / 2, SIZE / 2, 58, 0, Math.PI * 2);
-                ctx.stroke();
+                var all = coins.concat([striker]);
+                all.forEach(function(p) {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    if (p.type === 'white') { ctx.fillStyle = '#f5f0dc'; ctx.strokeStyle = '#8c7a5b'; ctx.lineWidth = 2; }
+                    else if (p.type === 'black') { ctx.fillStyle = '#262626'; ctx.strokeStyle = '#666'; ctx.lineWidth = 2; }
+                    else if (p.type === 'queen') { ctx.fillStyle = '#e63946'; ctx.strokeStyle = '#8b1e26'; ctx.lineWidth = 2; }
+                    else { ctx.fillStyle = '#fffef0'; ctx.strokeStyle = '#1e1e2e'; ctx.lineWidth = 2.5; }
+                    ctx.fill(); ctx.stroke();
+                    if (p.type === 'striker') { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.stroke(); }
+                });
 
-                ctx.strokeStyle = '#2d1a0d';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.arc(SIZE / 2, SIZE / 2, 16, 0, Math.PI * 2);
-                ctx.stroke();
-
-                const arrowDist = 115;
-                ctx.strokeStyle = '#3b2416';
-                ctx.lineWidth = 1.5;
-                const corners = [
-                    [BORDER + 20, BORDER + 20, arrowDist, arrowDist],
-                    [SIZE - BORDER - 20, BORDER + 20, SIZE - arrowDist, arrowDist],
-                    [BORDER + 20, SIZE - BORDER - 20, arrowDist, SIZE - arrowDist],
-                    [SIZE - BORDER - 20, SIZE - BORDER - 20, SIZE - arrowDist, SIZE - arrowDist]
-                ];
-                for (const [x1, y1, x2, y2] of corners) {
-                    ctx.beginPath();
-                    ctx.moveTo(x1, y1);
-                    ctx.lineTo(x2, y2);
-                    ctx.stroke();
-                }
-
-                drawBaseline(110, 390, BASELINE_Y);
-                drawBaseline(110, 390, BORDER + 68);
-
-                for (const pk of pockets) {
-                    ctx.fillStyle = '#111116';
-                    ctx.beginPath();
-                    ctx.arc(pk.x, pk.y, POCKET_RADIUS, 0, Math.PI * 2);
-                    ctx.fill();
+                if (isAiming) {
+                    var dx = striker.x - aimEnd.x, dy = striker.y - aimEnd.y, dist = Math.hypot(dx, dy);
+                    if (dist > 12) {
+                        var cl = Math.min(dist, 140), nx = dx / dist, ny = dy / dist;
+                        ctx.strokeStyle = 'rgba(243,139,168,0.85)'; ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.moveTo(striker.x, striker.y); ctx.lineTo(striker.x - nx * cl, striker.y - ny * cl); ctx.stroke();
+                        ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(30,30,46,0.7)'; ctx.lineWidth = 2.5;
+                        ctx.beginPath(); ctx.moveTo(striker.x, striker.y); ctx.lineTo(striker.x + nx * cl * 1.4, striker.y + ny * cl * 1.4); ctx.stroke(); ctx.restore();
+                    }
                 }
             }
 
-            function drawBaseline(x1, x2, y) {
-                ctx.strokeStyle = '#2d1a0d';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(x1, y - 10);
-                ctx.lineTo(x2, y - 10);
-                ctx.moveTo(x1, y + 10);
-                ctx.lineTo(x2, y + 10);
-                ctx.stroke();
-
-                for (const ex of [x1, x2]) {
-                    ctx.fillStyle = '#c93c34';
-                    ctx.beginPath();
-                    ctx.arc(ex, y, 10, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-                }
-            }
-
-            function drawPiece(p) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-
-                if (p.type === 'white') {
-                    ctx.fillStyle = '#f5f0dc';
-                    ctx.fill();
-                    ctx.strokeStyle = '#8c7a5b';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                } else if (p.type === 'black') {
-                    ctx.fillStyle = '#262626';
-                    ctx.fill();
-                    ctx.strokeStyle = '#666';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                } else if (p.type === 'queen') {
-                    ctx.fillStyle = '#e63946';
-                    ctx.fill();
-                    ctx.strokeStyle = '#8b1e26';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                } else if (p.type === 'striker') {
-               
+            function loop() { if (isMoving) update(); draw(); requestAnimationFrame(loop); }
+            initGame();
+            loop();
+        })();
+    </script>
+</body>
+</html>
