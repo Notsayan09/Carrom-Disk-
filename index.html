@@ -118,11 +118,12 @@
         .dot.queen { background: radial-gradient(circle at 35% 35%, #ff6b7a, #a81020); border: 1px solid #6e0a15; }
 
         #status {
-            font-size: clamp(0.88rem, 3.3vw, 1rem);
+            font-size: clamp(0.85rem, 3.2vw, 0.98rem);
             color: #a6e3a1;
             font-weight: 600;
             text-align: center;
-            min-height: 22px;
+            min-height: 24px;
+            word-break: break-word;
         }
 
         .board-wrapper {
@@ -219,7 +220,7 @@
     <main class="game-container">
         <div class="header-row">
             <h1>Carrom Board</h1>
-            <button id="soundBtn">Sound: ON</button>
+            <button id="soundBtn" type="button">Sound: ON</button>
         </div>
 
         <div class="scoreboard">
@@ -237,7 +238,7 @@
             </div>
         </div>
 
-        <div id="status">Your turn (White)! Slide & drag back striker</div>
+        <div id="status">Loading board...</div>
 
         <div class="board-wrapper">
             <canvas id="carromCanvas" width="540" height="540"></canvas>
@@ -248,7 +249,7 @@
                 <label for="strikerSlider">Striker</label>
                 <input type="range" id="strikerSlider" min="118" max="422" value="270">
             </div>
-            <button id="restartBtn">Restart Game</button>
+            <button id="restartBtn" type="button">Restart Game</button>
         </div>
     </main>
 
@@ -258,293 +259,641 @@
 
     <script>
         (function() {
-            var canvas = document.getElementById('carromCanvas');
-            var ctx = canvas.getContext('2d');
-            var strikerSlider = document.getElementById('strikerSlider');
-            var whiteScoreEl = document.getElementById('whiteScore');
-            var blackScoreEl = document.getElementById('blackScore');
-            var queenStatusEl = document.getElementById('queenStatus');
             var statusEl = document.getElementById('status');
-            var restartBtn = document.getElementById('restartBtn');
-            var soundBtn = document.getElementById('soundBtn');
-            var p1Card = document.getElementById('p1Card');
-            var botCard = document.getElementById('botCard');
 
-            // Board geometry
-            var SIZE = 540;
-            var BORDER = 40;
-            var POCKET_R = 24;
-            var COIN_R = 13;
-            var STRIKER_R = 17;
-            var BOTTOM_Y = SIZE - BORDER - 72;
-            var TOP_Y = BORDER + 72;
-            var MIN_X = 118;
-            var MAX_X = 422;
-            var FRICTION = 0.985;
-            var BOUNCE = 0.78;
-            var MAX_POWER = 22;
-
-            var pockets = [
-                { x: BORDER + 4, y: BORDER + 4 },
-                { x: SIZE - BORDER - 4, y: BORDER + 4 },
-                { x: BORDER + 4, y: SIZE - BORDER - 4 },
-                { x: SIZE - BORDER - 4, y: SIZE - BORDER - 4 }
-            ];
-
-            // --- Web Audio API Sound Engine ---
-            var audioCtx = null;
-            var soundEnabled = true;
-
-            function unlockAudio() {
-                if (!audioCtx) {
-                    var AC = window.AudioContext || window.webkitAudioContext;
-                    if (AC) audioCtx = new AC();
-                }
-                if (audioCtx && audioCtx.state === 'suspended') {
-                    audioCtx.resume();
+            function showError(msg) {
+                if (statusEl) {
+                    statusEl.style.color = '#f38ba8';
+                    statusEl.textContent = 'Error: ' + msg;
                 }
             }
 
-            function playClack(intensity) {
-                if (!soundEnabled || !audioCtx) return;
-                var now = audioCtx.currentTime;
-                var vol = Math.min(0.45, Math.max(0.05, intensity * 0.04));
-
-                var osc = audioCtx.createOscillator();
-                var gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(520 + Math.random() * 140, now);
-                osc.frequency.exponentialRampToValueAtTime(140, now + 0.055);
-                gain.gain.setValueAtTime(vol, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.065);
-            }
-
-            function playWallThud(intensity) {
-                if (!soundEnabled || !audioCtx) return;
-                var now = audioCtx.currentTime;
-                var vol = Math.min(0.32, Math.max(0.04, intensity * 0.03));
-
-                var osc = audioCtx.createOscillator();
-                var gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(180, now);
-                osc.frequency.exponentialRampToValueAtTime(65, now + 0.07);
-                gain.gain.setValueAtTime(vol, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.08);
-            }
-
-            function playPocketDrop() {
-                if (!soundEnabled || !audioCtx) return;
-                var now = audioCtx.currentTime;
-                var freqs = [330, 495, 660];
-                freqs.forEach(function(f, idx) {
-                    var osc = audioCtx.createOscillator();
-                    var gain = audioCtx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(f, now + idx * 0.05);
-                    gain.gain.setValueAtTime(0.14, now + idx * 0.05);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.16);
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(now + idx * 0.05);
-                    osc.stop(now + idx * 0.05 + 0.18);
-                });
-            }
-
-            function playFoul() {
-                if (!soundEnabled || !audioCtx) return;
-                var now = audioCtx.currentTime;
-                var osc = audioCtx.createOscillator();
-                var gain = audioCtx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(190, now);
-                osc.frequency.linearRampToValueAtTime(110, now + 0.22);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.25);
-            }
-
-            soundBtn.addEventListener('click', function() {
-                unlockAudio();
-                soundEnabled = !soundEnabled;
-                soundBtn.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+            window.addEventListener('error', function(e) {
+                showError((e.message || 'Script error') + (e.lineno ? ' (L' + e.lineno + ')' : ''));
             });
 
-            // --- Game State ---
-            var coins = [];
-            var striker = {};
-            var whiteScore = 0;
-            var blackScore = 0;
-            var currentTurn = 'player'; // 'player' or 'bot'
-            var pocketedThisTurn = false;
-            var foulThisTurn = false;
-            var isAiming = false;
-            var isMoving = false;
-            var gameOver = false;
-            var aimEnd = { x: 0, y: 0 };
-            var botTimer = null;
+            function startApp() {
+                try {
+                    var canvas = document.getElementById('carromCanvas');
+                    if (!canvas || !canvas.getContext) {
+                        showError('Canvas not supported');
+                        return;
+                    }
+                    var ctx = canvas.getContext('2d');
+                    var strikerSlider = document.getElementById('strikerSlider');
+                    var whiteScoreEl = document.getElementById('whiteScore');
+                    var blackScoreEl = document.getElementById('blackScore');
+                    var queenStatusEl = document.getElementById('queenStatus');
+                    var restartBtn = document.getElementById('restartBtn');
+                    var soundBtn = document.getElementById('soundBtn');
+                    var p1Card = document.getElementById('p1Card');
+                    var botCard = document.getElementById('botCard');
 
-            function updateTurnUI() {
-                p1Card.classList.toggle('active', currentTurn === 'player' && !gameOver);
-                botCard.classList.toggle('active', currentTurn === 'bot' && !gameOver);
-            }
+                    var SIZE = 540;
+                    var BORDER = 40;
+                    var POCKET_R = 24;
+                    var COIN_R = 13;
+                    var STRIKER_R = 17;
+                    var BOTTOM_Y = SIZE - BORDER - 72;
+                    var TOP_Y = BORDER + 72;
+                    var MIN_X = 118;
+                    var MAX_X = 422;
+                    var FRICTION = 0.985;
+                    var BOUNCE = 0.78;
+                    var MAX_POWER = 22;
 
-            function placeStrikerForTurn() {
-                var y = currentTurn === 'player' ? BOTTOM_Y : TOP_Y;
-                var x = currentTurn === 'player' ? Number(strikerSlider.value) : SIZE / 2;
-                striker = { x: x, y: y, vx: 0, vy: 0, r: STRIKER_R, type: 'striker' };
-                isMoving = false;
-                isAiming = false;
-                strikerSlider.disabled = (currentTurn !== 'player' || gameOver);
-                updateTurnUI();
-            }
+                    var pockets = [
+                        { x: BORDER + 4, y: BORDER + 4 },
+                        { x: SIZE - BORDER - 4, y: BORDER + 4 },
+                        { x: BORDER + 4, y: SIZE - BORDER - 4 },
+                        { x: SIZE - BORDER - 4, y: SIZE - BORDER - 4 }
+                    ];
 
-            function initGame() {
-                if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-                coins = [];
-                whiteScore = 0;
-                blackScore = 0;
-                currentTurn = 'player';
-                pocketedThisTurn = false;
-                foulThisTurn = false;
-                gameOver = false;
+                    // --- Web Audio API Sound Engine ---
+                    var audioCtx = null;
+                    var soundEnabled = true;
 
-                whiteScoreEl.textContent = '0';
-                blackScoreEl.textContent = '0';
-                queenStatusEl.textContent = 'Queen';
-                statusEl.textContent = 'Your turn (White)! Slide & drag back striker';
+                    function unlockAudio() {
+                        try {
+                            if (!audioCtx) {
+                                var AC = window.AudioContext || window.webkitAudioContext;
+                                if (AC) audioCtx = new AC();
+                            }
+                            if (audioCtx && audioCtx.state === 'suspended') {
+                                audioCtx.resume();
+                            }
+                        } catch (err) {}
+                    }
 
-                var cx = SIZE / 2;
-                var cy = SIZE / 2;
+                    function tone(type, startFreq, endFreq, duration, vol) {
+                        if (!soundEnabled || !audioCtx) return;
+                        try {
+                            var now = audioCtx.currentTime;
+                            var osc = audioCtx.createOscillator();
+                            var gain = audioCtx.createGain();
+                            osc.type = type;
+                            osc.frequency.setValueAtTime(startFreq, now);
+                            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                            gain.gain.setValueAtTime(vol, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now);
+                            osc.stop(now + duration + 0.01);
+                        } catch (err) {}
+                    }
 
-                coins.push({ x: cx, y: cy, vx: 0, vy: 0, r: COIN_R, type: 'queen' });
-                for (var i = 0; i < 6; i++) {
-                    var a = (i * Math.PI) / 3;
-                    coins.push({
-                        x: cx + Math.cos(a) * (COIN_R * 2.15),
-                        y: cy + Math.sin(a) * (COIN_R * 2.15),
-                        vx: 0, vy: 0, r: COIN_R,
-                        type: i % 2 === 0 ? 'white' : 'black'
+                    function playClack(intensity) {
+                        tone('triangle', 520 + Math.random() * 140, 140, 0.06, Math.min(0.4, Math.max(0.05, intensity * 0.04)));
+                    }
+
+                    function playWallThud(intensity) {
+                        tone('sine', 180, 65, 0.07, Math.min(0.28, Math.max(0.04, intensity * 0.03)));
+                    }
+
+                    function playPocketDrop() {
+                        tone('sine', 330, 520, 0.14, 0.13);
+                        setTimeout(function() { tone('sine', 660, 880, 0.14, 0.1); }, 55);
+                    }
+
+                    function playFoul() {
+                        tone('sawtooth', 190, 95, 0.22, 0.11);
+                    }
+
+                    soundBtn.addEventListener('click', function() {
+                        unlockAudio();
+                        soundEnabled = !soundEnabled;
+                        soundBtn.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
                     });
-                }
-                for (var j = 0; j < 12; j++) {
-                    var b = (j * Math.PI) / 6;
-                    coins.push({
-                        x: cx + Math.cos(b) * (COIN_R * 4.15),
-                        y: cy + Math.sin(b) * (COIN_R * 4.15),
-                        vx: 0, vy: 0, r: COIN_R,
-                        type: j % 2 === 0 ? 'black' : 'white'
-                    });
-                }
 
-                strikerSlider.value = String(SIZE / 2);
-                placeStrikerForTurn();
-            }
+                    // --- Game State ---
+                    var coins = [];
+                    var striker = { x: SIZE / 2, y: BOTTOM_Y, vx: 0, vy: 0, r: STRIKER_R, type: 'striker' };
+                    var whiteScore = 0;
+                    var blackScore = 0;
+                    var currentTurn = 'player';
+                    var pocketedThisTurn = false;
+                    var foulThisTurn = false;
+                    var isAiming = false;
+                    var isMoving = false;
+                    var gameOver = false;
+                    var aimEnd = { x: 0, y: 0 };
+                    var botTimer = null;
 
-            // --- Bot AI ---
-            function scheduleBotShot() {
-                if (gameOver || currentTurn !== 'bot') return;
-                statusEl.textContent = 'Bot is aiming...';
-                botTimer = setTimeout(function() {
-                    if (gameOver || currentTurn !== 'bot') return;
+                    function updateTurnUI() {
+                        p1Card.classList.toggle('active', currentTurn === 'player' && !gameOver);
+                        botCard.classList.toggle('active', currentTurn === 'bot' && !gameOver);
+                    }
 
-                    // Pick target: prefer black coins, then queen, then any coin
-                    var targets = coins.filter(function(c) { return c.type === 'black'; });
-                    if (targets.length === 0) targets = coins.filter(function(c) { return c.type === 'queen'; });
-                    if (targets.length === 0) targets = coins;
-                    if (targets.length === 0) return;
+                    function placeStrikerForTurn() {
+                        var y = currentTurn === 'player' ? BOTTOM_Y : TOP_Y;
+                        var x = currentTurn === 'player' ? Number(strikerSlider.value) : SIZE / 2;
+                        striker = { x: x, y: y, vx: 0, vy: 0, r: STRIKER_R, type: 'striker' };
+                        isMoving = false;
+                        isAiming = false;
+                        strikerSlider.disabled = (currentTurn !== 'player' || gameOver);
+                        updateTurnUI();
+                    }
 
-                    // Choose a coin closest to one of the pockets
-                    var bestCoin = targets[0];
-                    var bestScore = Infinity;
-                    for (var i = 0; i < targets.length; i++) {
-                        var c = targets[i];
-                        for (var k = 0; k < pockets.length; k++) {
-                            var d = Math.hypot(c.x - pockets[k].x, c.y - pockets[k].y);
-                            if (d < bestScore) { bestScore = d; bestCoin = c; }
+                    function initGame() {
+                        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+                        coins = [];
+                        whiteScore = 0;
+                        blackScore = 0;
+                        currentTurn = 'player';
+                        pocketedThisTurn = false;
+                        foulThisTurn = false;
+                        gameOver = false;
+
+                        whiteScoreEl.textContent = '0';
+                        blackScoreEl.textContent = '0';
+                        queenStatusEl.textContent = 'Queen';
+                        statusEl.style.color = '#a6e3a1';
+                        statusEl.textContent = 'Your turn (White)! Slide & drag back striker';
+
+                        var cx = SIZE / 2;
+                        var cy = SIZE / 2;
+
+                        coins.push({ x: cx, y: cy, vx: 0, vy: 0, r: COIN_R, type: 'queen' });
+                        for (var i = 0; i < 6; i++) {
+                            var a = (i * Math.PI) / 3;
+                            coins.push({
+                                x: cx + Math.cos(a) * (COIN_R * 2.15),
+                                y: cy + Math.sin(a) * (COIN_R * 2.15),
+                                vx: 0, vy: 0, r: COIN_R,
+                                type: i % 2 === 0 ? 'white' : 'black'
+                            });
+                        }
+                        for (var j = 0; j < 12; j++) {
+                            var b = (j * Math.PI) / 6;
+                            coins.push({
+                                x: cx + Math.cos(b) * (COIN_R * 4.15),
+                                y: cy + Math.sin(b) * (COIN_R * 4.15),
+                                vx: 0, vy: 0, r: COIN_R,
+                                type: j % 2 === 0 ? 'black' : 'white'
+                            });
+                        }
+
+                        strikerSlider.value = String(SIZE / 2);
+                        placeStrikerForTurn();
+                    }
+
+                    function scheduleBotShot() {
+                        if (gameOver || currentTurn !== 'bot') return;
+                        statusEl.textContent = 'Bot is aiming...';
+                        botTimer = setTimeout(function() {
+                            if (gameOver || currentTurn !== 'bot') return;
+
+                            var targets = coins.filter(function(c) { return c.type === 'black'; });
+                            if (!targets.length) targets = coins.filter(function(c) { return c.type === 'queen'; });
+                            if (!targets.length) targets = coins;
+                            if (!targets.length) return;
+
+                            var bestCoin = targets[0];
+                            var bestDist = Infinity;
+                            for (var i = 0; i < targets.length; i++) {
+                                for (var k = 0; k < pockets.length; k++) {
+                                    var d = Math.hypot(targets[i].x - pockets[k].x, targets[i].y - pockets[k].y);
+                                    if (d < bestDist) { bestDist = d; bestCoin = targets[i]; }
+                                }
+                            }
+
+                            striker.x = Math.max(MIN_X, Math.min(MAX_X, bestCoin.x + (Math.random() - 0.5) * 70));
+                            striker.y = TOP_Y;
+
+                            var dx = bestCoin.x - striker.x + (Math.random() - 0.5) * 14;
+                            var dy = bestCoin.y - striker.y + (Math.random() - 0.5) * 14;
+                            var dist = Math.hypot(dx, dy) || 1;
+                            var power = Math.min(MAX_POWER, Math.max(11, dist * 0.068));
+
+                            striker.vx = (dx / dist) * power;
+                            striker.vy = (dy / dist) * power;
+                            isMoving = true;
+                            pocketedThisTurn = false;
+                            foulThisTurn = false;
+                            playClack(power * 0.5);
+                            statusEl.textContent = 'Bot shoots!';
+                        }, 850);
+                    }
+
+                    function getPoint(clientX, clientY) {
+                        var rect = canvas.getBoundingClientRect();
+                        var w = rect.width || 1;
+                        var h = rect.height || 1;
+                        return {
+                            x: (clientX - rect.left) * (canvas.width / w),
+                            y: (clientY - rect.top) * (canvas.height / h)
+                        };
+                    }
+
+                    function startAim(x, y) {
+                        unlockAudio();
+                        if (isMoving || currentTurn !== 'player' || gameOver) return;
+                        var pt = getPoint(x, y);
+                        if (Math.hypot(pt.x - striker.x, pt.y - striker.y) <= striker.r + 38) {
+                            isAiming = true;
+                            aimEnd = pt;
                         }
                     }
 
-                    // Position striker along top baseline
-                    var idealX = Math.max(MIN_X, Math.min(MAX_X, bestCoin.x + (Math.random() - 0.5) * 80));
-                    striker.x = idealX;
-                    striker.y = TOP_Y;
+                    function moveAim(x, y) {
+                        if (!isAiming) return;
+                        aimEnd = getPoint(x, y);
+                    }
 
-                    var dx = bestCoin.x - striker.x + (Math.random() - 0.5) * 14;
-                    var dy = bestCoin.y - striker.y + (Math.random() - 0.5) * 14;
-                    var dist = Math.hypot(dx, dy) || 1;
-                    var power = Math.min(MAX_POWER, Math.max(11, dist * 0.068));
+                    function endAim() {
+                        if (!isAiming) return;
+                        isAiming = false;
+                        var dx = striker.x - aimEnd.x;
+                        var dy = striker.y - aimEnd.y;
+                        var dist = Math.hypot(dx, dy);
+                        if (dist > 12) {
+                            var power = Math.min(dist * 0.145, MAX_POWER);
+                            striker.vx = (dx / dist) * power;
+                            striker.vy = (dy / dist) * power;
+                            isMoving = true;
+                            pocketedThisTurn = false;
+                            foulThisTurn = false;
+                            strikerSlider.disabled = true;
+                            playClack(power * 0.55);
+                            statusEl.textContent = 'Shot taken...';
+                        }
+                    }
 
-                    striker.vx = (dx / dist) * power;
-                    striker.vy = (dy / dist) * power;
-                    isMoving = true;
-                    pocketedThisTurn = false;
-                    foulThisTurn = false;
-                    playClack(power * 0.5);
-                    statusEl.textContent = 'Bot shoots!';
-                }, 850);
-            }
+                    canvas.addEventListener('mousedown', function(e) { startAim(e.clientX, e.clientY); });
+                    window.addEventListener('mousemove', function(e) { moveAim(e.clientX, e.clientY); });
+                    window.addEventListener('mouseup', endAim);
 
-            // --- Input Handling ---
-            function getPoint(clientX, clientY) {
-                var rect = canvas.getBoundingClientRect();
-                return {
-                    x: (clientX - rect.left) * (canvas.width / rect.width),
-                    y: (clientY - rect.top) * (canvas.height / rect.height)
-                };
-            }
+                    canvas.addEventListener('touchstart', function(e) {
+                        if (e.touches && e.touches.length) {
+                            e.preventDefault();
+                            startAim(e.touches[0].clientX, e.touches[0].clientY);
+                        }
+                    }, { passive: false });
 
-            function startAim(x, y) {
-                unlockAudio();
-                if (isMoving || currentTurn !== 'player' || gameOver) return;
-                var pt = getPoint(x, y);
-                if (Math.hypot(pt.x - striker.x, pt.y - striker.y) <= striker.r + 36) {
-                    isAiming = true;
-                    aimEnd = pt;
+                    canvas.addEventListener('touchmove', function(e) {
+                        if (e.touches && e.touches.length && isAiming) {
+                            e.preventDefault();
+                            moveAim(e.touches[0].clientX, e.touches[0].clientY);
+                        }
+                    }, { passive: false });
+
+                    canvas.addEventListener('touchend', function(e) {
+                        if (isAiming) {
+                            e.preventDefault();
+                            endAim();
+                        }
+                    }, { passive: false });
+
+                    strikerSlider.addEventListener('input', function() {
+                        if (!isMoving && currentTurn === 'player' && !gameOver) {
+                            striker.x = Number(strikerSlider.value);
+                        }
+                    });
+
+                    restartBtn.addEventListener('click', function() {
+                        unlockAudio();
+                        initGame();
+                    });
+
+                    function resolveCollision(a, b) {
+                        var dx = b.x - a.x;
+                        var dy = b.y - a.y;
+                        var dist = Math.hypot(dx, dy);
+                        var minDist = a.r + b.r;
+                        if (dist < minDist && dist > 0) {
+                            var nx = dx / dist;
+                            var ny = dy / dist;
+                            var overlap = minDist - dist;
+                            var mA = a.type === 'striker' ? 1.65 : 1;
+                            var mB = b.type === 'striker' ? 1.65 : 1;
+                            var total = mA + mB;
+
+                            a.x -= nx * overlap * (mB / total);
+                            a.y -= ny * overlap * (mB / total);
+                            b.x += nx * overlap * (mA / total);
+                            b.y += ny * overlap * (mA / total);
+
+                            var rvx = b.vx - a.vx;
+                            var rvy = b.vy - a.vy;
+                            var vel = rvx * nx + rvy * ny;
+                            if (vel > 0) return;
+
+                            var j = -1.88 * vel / (1 / mA + 1 / mB);
+                            a.vx -= (j * nx) / mA;
+                            a.vy -= (j * ny) / mA;
+                            b.vx += (j * nx) / mB;
+                            b.vy += (j * ny) / mB;
+
+                            if (Math.abs(vel) > 0.6) playClack(Math.abs(vel));
+                        }
+                    }
+
+                    function finishTurn() {
+                        var whitesLeft = coins.filter(function(c) { return c.type === 'white'; }).length;
+                        var blacksLeft = coins.filter(function(c) { return c.type === 'black'; }).length;
+
+                        if (coins.length === 0 || (whitesLeft === 0 && blacksLeft === 0)) {
+                            gameOver = true;
+                            strikerSlider.disabled = true;
+                            if (whiteScore > blackScore) statusEl.textContent = 'You Win! (' + whiteScore + ' - ' + blackScore + ')';
+                            else if (blackScore > whiteScore) statusEl.textContent = 'Bot Wins! (' + blackScore + ' - ' + whiteScore + ')';
+                            else statusEl.textContent = "It's a Draw! (" + whiteScore + ' - ' + blackScore + ')';
+                            updateTurnUI();
+                            return;
+                        }
+
+                        if (foulThisTurn || !pocketedThisTurn) {
+                            currentTurn = currentTurn === 'player' ? 'bot' : 'player';
+                        }
+
+                        placeStrikerForTurn();
+
+                        if (currentTurn === 'bot') {
+                            scheduleBotShot();
+                        } else {
+                            statusEl.textContent = pocketedThisTurn && !foulThisTurn
+                                ? 'Nice shot! Go again (White)'
+                                : 'Your turn (White)! Slide & drag back striker';
+                        }
+                    }
+
+                    function update() {
+                        var pieces = coins.concat([striker]);
+                        var moving = 0;
+
+                        for (var i = 0; i < pieces.length; i++) {
+                            var p = pieces[i];
+                            p.x += p.vx;
+                            p.y += p.vy;
+                            p.vx *= FRICTION;
+                            p.vy *= FRICTION;
+
+                            if (Math.hypot(p.vx, p.vy) < 0.08) {
+                                p.vx = 0;
+                                p.vy = 0;
+                            } else {
+                                moving++;
+                            }
+
+                            var minB = BORDER + p.r;
+                            var maxB = SIZE - BORDER - p.r;
+                            if (p.x < minB) { p.x = minB; p.vx = -p.vx * BOUNCE; if (Math.abs(p.vx) > 0.8) playWallThud(Math.abs(p.vx)); }
+                            if (p.x > maxB) { p.x = maxB; p.vx = -p.vx * BOUNCE; if (Math.abs(p.vx) > 0.8) playWallThud(Math.abs(p.vx)); }
+                            if (p.y < minB) { p.y = minB; p.vy = -p.vy * BOUNCE; if (Math.abs(p.vy) > 0.8) playWallThud(Math.abs(p.vy)); }
+                            if (p.y > maxB) { p.y = maxB; p.vy = -p.vy * BOUNCE; if (Math.abs(p.vy) > 0.8) playWallThud(Math.abs(p.vy)); }
+                        }
+
+                        for (var a = 0; a < pieces.length; a++) {
+                            for (var b = a + 1; b < pieces.length; b++) {
+                                resolveCollision(pieces[a], pieces[b]);
+                            }
+                        }
+
+                        for (var c = coins.length - 1; c >= 0; c--) {
+                            for (var k = 0; k < pockets.length; k++) {
+                                if (Math.hypot(coins[c].x - pockets[k].x, coins[c].y - pockets[k].y) < POCKET_R) {
+                                    var coin = coins[c];
+                                    playPocketDrop();
+                                    if (coin.type === 'white') {
+                                        whiteScore += 20;
+                                        whiteScoreEl.textContent = whiteScore;
+                                        if (currentTurn === 'player') pocketedThisTurn = true;
+                                    } else if (coin.type === 'black') {
+                                        blackScore += 10;
+                                        blackScoreEl.textContent = blackScore;
+                                        if (currentTurn === 'bot') pocketedThisTurn = true;
+                                    } else if (coin.type === 'queen') {
+                                        queenStatusEl.textContent = currentTurn === 'player' ? 'You!' : 'Bot!';
+                                        if (currentTurn === 'player') { whiteScore += 50; whiteScoreEl.textContent = whiteScore; }
+                                        else { blackScore += 50; blackScoreEl.textContent = blackScore; }
+                                        pocketedThisTurn = true;
+                                    }
+                                    coins.splice(c, 1);
+                                    break;
+                                }
+                            }
+                        }
+
+                        for (var s = 0; s < pockets.length; s++) {
+                            if (Math.hypot(striker.x - pockets[s].x, striker.y - pockets[s].y) < POCKET_R) {
+                                playFoul();
+                                foulThisTurn = true;
+                                striker.vx = 0;
+                                striker.vy = 0;
+                                statusEl.textContent = currentTurn === 'player' ? 'Foul! Striker pocketed.' : 'Bot fouled!';
+                                isMoving = false;
+                                finishTurn();
+                                return;
+                            }
+                        }
+
+                        if (isMoving && moving === 0) {
+                            isMoving = false;
+                            finishTurn();
+                        }
+                    }
+
+                    function drawWoodBoard() {
+                        ctx.fillStyle = '#472512';
+                        ctx.fillRect(0, 0, SIZE, SIZE);
+
+                        ctx.strokeStyle = '#7c4a2b';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(BORDER - 2, BORDER - 2, SIZE - BORDER * 2 + 4, SIZE - BORDER * 2 + 4);
+
+                        ctx.fillStyle = '#f2deb8';
+                        ctx.fillRect(BORDER, BORDER, SIZE - BORDER * 2, SIZE - BORDER * 2);
+
+                        var cx = SIZE / 2;
+                        var cy = SIZE / 2;
+
+                        ctx.strokeStyle = '#2d1a0d';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+                        ctx.stroke();
+
+                        ctx.strokeStyle = '#9e2a2b';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+                        ctx.stroke();
+
+                        for (var i = 0; i < 8; i++) {
+                            var angle = (i * Math.PI) / 4;
+                            ctx.save();
+                            ctx.translate(cx, cy);
+                            ctx.rotate(angle);
+                            ctx.fillStyle = i % 2 === 0 ? '#9e2a2b' : '#2d1a0d';
+                            ctx.beginPath();
+                            ctx.moveTo(0, -48);
+                            ctx.lineTo(8, 0);
+                            ctx.lineTo(0, -14);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.restore();
+                        }
+
+                        ctx.fillStyle = '#c93c34';
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#2d1a0d';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+
+                        ctx.strokeStyle = 'rgba(45, 26, 13, 0.72)';
+                        ctx.lineWidth = 1.8;
+                        var corners = [
+                            [BORDER + 28, BORDER + 28, 135, 135],
+                            [SIZE - BORDER - 28, BORDER + 28, SIZE - 135, 135],
+                            [BORDER + 28, SIZE - BORDER - 28, 135, SIZE - 135],
+                            [SIZE - BORDER - 28, SIZE - BORDER - 28, SIZE - 135, SIZE - 135]
+                        ];
+                        for (var n = 0; n < corners.length; n++) {
+                            var ln = corners[n];
+                            ctx.beginPath();
+                            ctx.moveTo(ln[0], ln[1]);
+                            ctx.lineTo(ln[2], ln[3]);
+                            ctx.stroke();
+                        }
+
+                        [BOTTOM_Y, TOP_Y].forEach(function(y) {
+                            ctx.strokeStyle = '#2d1a0d';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.moveTo(MIN_X, y - 11);
+                            ctx.lineTo(MAX_X, y - 11);
+                            ctx.moveTo(MIN_X, y + 11);
+                            ctx.lineTo(MAX_X, y + 11);
+                            ctx.stroke();
+
+                            [MIN_X, MAX_X].forEach(function(x) {
+                                ctx.fillStyle = '#c93c34';
+                                ctx.beginPath();
+                                ctx.arc(x, y, 11, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.strokeStyle = '#2d1a0d';
+                                ctx.lineWidth = 1.8;
+                                ctx.stroke();
+                            });
+                        });
+
+                        for (var p = 0; p < pockets.length; p++) {
+                            var pk = pockets[p];
+                            ctx.fillStyle = '#111116';
+                            ctx.beginPath();
+                            ctx.arc(pk.x, pk.y, POCKET_R, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+
+                    function drawDisc(p) {
+                        ctx.save();
+
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+                        ctx.beginPath();
+                        ctx.arc(p.x + 2, p.y + 3, p.r, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        if (p.type === 'white') {
+                            ctx.fillStyle = '#f7ebd0';
+                            ctx.strokeStyle = '#6f5c3d';
+                            ctx.lineWidth = 1.8;
+                        } else if (p.type === 'black') {
+                            ctx.fillStyle = '#25252b';
+                            ctx.strokeStyle = '#09090c';
+                            ctx.lineWidth = 1.8;
+                        } else if (p.type === 'queen') {
+                            ctx.fillStyle = '#d62839';
+                            ctx.strokeStyle = '#4d0810';
+                            ctx.lineWidth = 1.8;
+                        } else {
+                            ctx.fillStyle = '#eef5ff';
+                            ctx.strokeStyle = '#1d3557';
+                            ctx.lineWidth = 2.4;
+                        }
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r * 0.65, 0, Math.PI * 2);
+                        ctx.strokeStyle = p.type === 'striker'
+                            ? '#2563eb'
+                            : p.type === 'black'
+                                ? 'rgba(220,220,235,0.28)'
+                                : 'rgba(90,70,45,0.45)';
+                        ctx.lineWidth = p.type === 'striker' ? 2 : 1.2;
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r * 0.28, 0, Math.PI * 2);
+                        ctx.fillStyle = p.type === 'striker' ? '#e63946' : 'rgba(255,255,255,0.22)';
+                        ctx.fill();
+
+                        ctx.restore();
+                    }
+
+                    function drawAimGuide() {
+                        if (!isAiming) return;
+                        var dx = striker.x - aimEnd.x;
+                        var dy = striker.y - aimEnd.y;
+                        var dist = Math.hypot(dx, dy);
+                        if (dist < 12) return;
+
+                        var cl = Math.min(dist, 150);
+                        var nx = dx / dist;
+                        var ny = dy / dist;
+
+                        ctx.strokeStyle = 'rgba(230, 57, 70, 0.9)';
+                        ctx.lineWidth = 3.5;
+                        ctx.beginPath();
+                        ctx.moveTo(striker.x, striker.y);
+                        ctx.lineTo(striker.x - nx * cl, striker.y - ny * cl);
+                        ctx.stroke();
+
+                        ctx.save();
+                        ctx.setLineDash([7, 7]);
+                        ctx.strokeStyle = 'rgba(29, 53, 87, 0.8)';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(striker.x, striker.y);
+                        ctx.lineTo(striker.x + nx * cl * 1.45, striker.y + ny * cl * 1.45);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    function loop() {
+                        try {
+                            if (isMoving) update();
+                            drawWoodBoard();
+                            for (var i = 0; i < coins.length; i++) drawDisc(coins[i]);
+                            drawDisc(striker);
+                            drawAimGuide();
+                        } catch (err) {
+                            showError(err && err.message ? err.message : String(err));
+                            return;
+                        }
+                        requestAnimationFrame(loop);
+                    }
+
+                    initGame();
+                    requestAnimationFrame(loop);
+                } catch (err) {
+                    showError(err && err.message ? err.message : String(err));
                 }
             }
 
-            function moveAim(x, y) {
-                if (!isAiming) return;
-                aimEnd = getPoint(x, y);
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', startApp);
+            } else {
+                startApp();
             }
+        })();
+    </script>
 
-            function endAim() {
-                if (!isAiming) return;
-                isAiming = false;
-                var dx = striker.x - aimEnd.x;
-                var dy = striker.y - aimEnd.y;
-                var dist = Math.hypot(dx, dy);
-                if (dist > 12) {
-                    var power = Math.min(dist * 0.145, MAX_POWER);
-                    striker.vx = (dx / dist) * power;
-                    striker.vy = (dy / dist) * power;
-                    isMoving = true;
-                    pocketedThisTurn = false;
-                    foulThisTurn = false;
-                    strikerSlider.disabled = true;
-                    playClack(power * 0.55);
-                    statusEl.textContent = 'Shot taken...';
-                }
-            }
-
-            canvas.addEventListener('mousedown', function(e) { startAim(e.clientX, e.clientY); });
-            window.addEventListener('mousemove', function(e) { moveAim(e.clientX, e.clientY); });
-            window.addEventListener('mouseup', endAim);
-
-            canvas.addEventListener('touchstart', function(e) {
-                if (e.touches.length) { e.preventDefault(); startAim(e.touches[0].clientX, e.touches[0].clientY); }
-            }, { passive: false });
-            canvas.addEventListener('touchmove', function(e) {
-                if (e.touches.length && isAiming) { e.preventDe
+</body>
+</html>
